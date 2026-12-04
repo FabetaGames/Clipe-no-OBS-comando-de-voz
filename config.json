@@ -5,7 +5,12 @@
     "password": ""
   },
   "microfone": null,
-  "frases": ["clipa isso", "clip isso", "clipe isso", "clipar isso"],
+  "frases": [
+    "salva isso",
+    "salve isso",
+    "salva o replay",
+    "salve o replay"
+  ],
   "similaridade_minima": 0.8,
   "intervalo_minimo_segundos": 5,
   "ligar_replay_buffer_automaticamente": true,

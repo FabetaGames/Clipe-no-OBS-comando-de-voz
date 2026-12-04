@@ -1,11 +1,11 @@
 # FBT Clipa Isso — clipe no OBS por comando de voz
 
-Diga **"clipa isso!"** e o OBS Studio salva o Replay Buffer. O reconhecimento de voz roda no seu PC, sem internet ([Vosk](https://alphacephei.com/vosk/), modelo pequeno em português), e a frase pode ser trocada pelo próprio OBS.
+Diga **"salva isso"** (ou "salve isso", "salva o replay", "salve o replay") e o OBS Studio salva o Replay Buffer. O reconhecimento de voz roda no seu PC, sem internet ([Vosk](https://alphacephei.com/vosk/), modelo pequeno em português), e a frase pode ser trocada pelo próprio OBS.
 
 ## Baixar e instalar (Windows 10/11, 64 bits)
 1. Baixe o **FBTClipaIsso-Setup** na página de [Releases](../../releases).
 2. Feche o OBS e rode o instalador.
-3. Abra o OBS e diga "clipa isso".
+3. Abra o OBS e diga "salva isso".
 
 O instalador já traz tudo (Python próprio, bibliotecas e modelo de voz) e configura o OBS sozinho: adiciona o script, liga o WebSocket e habilita o Replay Buffer. Funciona com o **OBS instalado** ou **portátil**: o instalador pergunta qual você usa e tenta achar a pasta do portátil sozinho. O OBS precisa ter sido aberto pelo menos uma vez antes.
 

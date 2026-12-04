@@ -13,7 +13,7 @@ void* ShellExecuteA(void* hwnd, const char* op, const char* file,
 ]]
 local ok_shell, shell32 = pcall(ffi.load, "shell32")
 
-local FRASES_PADRAO = "clipa isso, clipe isso, clip isso"
+local FRASES_PADRAO = "salva isso, salve isso, salva o replay, salve o replay"
 local iniciado = false
 
 -- Pasta do script, no formato do Windows (C:\...\)

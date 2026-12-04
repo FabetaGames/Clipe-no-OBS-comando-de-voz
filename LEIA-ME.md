@@ -1,6 +1,7 @@
 # FBT Clipa Isso — comando de voz para o OBS
 
-Diga **"clipa isso!"** (ou a frase que você escolher) e o OBS salva o Replay Buffer.
+Diga **"salva isso"** (ou a frase que você escolher) e o OBS salva o Replay Buffer.
+Frases padrão: `salva isso`, `salve isso`, `salva o replay`, `salve o replay`.
 Funciona sem internet e é leve: usa um modelo de voz pequeno em português e só procura as frases de comando.
 
 ## Depois de instalar
@@ -9,11 +10,11 @@ O instalador já deixou tudo pronto no OBS que você escolheu (instalado ou port
 - o **servidor WebSocket** ligado (com senha);
 - o **Replay Buffer** habilitado.
 
-Abra o OBS e diga "clipa isso". Você ouve um bip curto quando o clipe é salvo.
+Abra o OBS e diga "salva isso". Você ouve um bip curto quando o clipe é salvo.
 
 ## Painel no OBS (Ferramentas → Scripts → clipa_isso.lua)
 - **Ativar comando de voz**: liga ou desliga na hora.
-- **Frases de comando**: separe por vírgula, ex.: `clipa isso, salva aí`. Vale na hora.
+- **Frases de comando**: separe por vírgula, ex.: `salva isso, salva essa jogada`. Vale na hora. Use palavras comuns: gírias que o modelo não conhece deixam ele mais pesado.
 - **Microfone**: escolha qual microfone ele ouve. Se o seu não aparecer, clique em "Atualizar lista de microfones".
 - **Bip ao salvar o clipe**: bip curto quando salva (grave se der erro).
 
