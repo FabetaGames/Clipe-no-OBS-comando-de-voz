@@ -12,6 +12,7 @@ Também pode ser rodado à mão:
 """
 
 import argparse
+from array import array
 import difflib
 import json
 import logging
@@ -33,6 +34,16 @@ ARQ_MICS = os.path.join(PASTA, "microfones.txt")       # lido pelo script do OBS
 ARQ_LOG = os.path.join(PASTA, "clipa_isso.log")
 URL_MODELO = "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip"
 PORTA_TRAVA = 47653                                     # impede duas cópias rodando
+
+LIMIAR_SOM = 300        # pico (de 32767) acima do qual consideramos que chegou som
+SILENCIO_AVISO = 30     # segundos só de silêncio até avisar no log
+
+
+def pico(dados: bytes) -> int:
+    amostras = array("h")
+    amostras.frombytes(dados[: len(dados) // 2 * 2])
+    return max((abs(x) for x in amostras), default=0)
+
 
 # A biblioteca do OBS imprime o erro inteiro quando o OBS está fechado; nós já avisamos com uma linha.
 logging.getLogger("obsws_python").setLevel(logging.CRITICAL)
@@ -363,11 +374,24 @@ def main() -> None:
                                    dtype="int16", channels=1, callback=callback):
                 log(f"Ouvindo: {info['name']}")
                 prox_checagem = time.time() + 1
+                ultimo_dado = ultimo_som = time.time()
+                pico_seg, avisou = 0, False
                 while True:
                     try:
                         dados = fila.get(timeout=0.5)
                     except queue.Empty:
                         dados = None
+
+                    # Medidor de volume: descobre microfone errado/mudo/bloqueado
+                    if dados:
+                        ultimo_dado = time.time()
+                        p = pico(dados)
+                        pico_seg = max(pico_seg, p)
+                        if p > LIMIAR_SOM:
+                            ultimo_som = ultimo_dado
+                            if avisou:
+                                log("Som chegando do microfone de novo.")
+                                avisou = False
 
                     if dados and detector.processar(dados):
                         if args.teste:
@@ -386,6 +410,20 @@ def main() -> None:
 
                     if time.time() >= prox_checagem:
                         prox_checagem = time.time() + 1
+                        agora = time.time()
+                        if args.teste:
+                            nivel = min(20, pico_seg * 20 // 8000)
+                            print(f"   volume do microfone: [{'#' * nivel}{'.' * (20 - nivel)}]", flush=True)
+                        pico_seg = 0
+                        if not avisou and agora - ultimo_dado > 10:
+                            log("AVISO: o microfone não está mandando áudio nenhum. Ele está conectado?")
+                            avisou = True
+                        elif not avisou and agora - ultimo_som > SILENCIO_AVISO:
+                            log(f"AVISO: só chega silêncio do microfone há {SILENCIO_AVISO} s. "
+                                "Confira se é o microfone certo e se o Windows deixa aplicativos "
+                                "da área de trabalho usarem o microfone "
+                                "(Configurações → Privacidade e segurança → Microfone).")
+                            avisou = True
                         if args.obs and not os.path.exists(ARQ_ATIVO):
                             log("Desativado pelo OBS. Encerrando.")
                             return
