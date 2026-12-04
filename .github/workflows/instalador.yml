@@ -1,0 +1,81 @@
+name: Gerar instalador
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Última versão 3.12 com pacote "embeddable" oficial para Windows
+  PY_VERSION: '3.12.10'
+  MODEL_URL: 'https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip'
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PY_VERSION }}
+
+      - name: Montar a pasta do programa
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item clipa_isso.py, clipa_isso.lua, configurar_obs.py, config.json, LEIA-ME.md dist\
+
+          # Python embutido (não depende de Python instalado no PC)
+          Invoke-WebRequest "https://www.python.org/ftp/python/$env:PY_VERSION/python-$env:PY_VERSION-embed-amd64.zip" -OutFile py.zip
+          Expand-Archive py.zip dist\python
+          $pth = Get-ChildItem dist\python\python*._pth | Select-Object -First 1
+          (Get-Content $pth) -replace '^#\s*import site', 'import site' | Set-Content $pth
+          Add-Content $pth 'Lib\site-packages'
+
+          # Dependências
+          python -m pip install --upgrade pip
+          python -m pip install --target dist\python\Lib\site-packages -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip falhou" }
+
+          # Modelo de voz em português
+          Invoke-WebRequest $env:MODEL_URL -OutFile modelo.zip
+          Expand-Archive modelo.zip modelo_tmp
+          Move-Item (Get-ChildItem modelo_tmp | Select-Object -First 1).FullName dist\modelo
+
+      - name: Testar o Python embutido
+        shell: pwsh
+        run: |
+          dist\python\python.exe -c "import vosk, sounddevice, obsws_python; vosk.SetLogLevel(-1); vosk.Model('dist/modelo'); print('Python embutido OK')"
+          if ($LASTEXITCODE -ne 0) { throw "Python embutido com problema" }
+          dist\python\python.exe -m py_compile dist\clipa_isso.py dist\configurar_obs.py
+          if ($LASTEXITCODE -ne 0) { throw "Erro de sintaxe" }
+
+      - name: Gerar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if ("${{ github.ref_type }}" -eq 'tag') {
+            $versao = "${{ github.ref_name }}".TrimStart('v')
+          } else {
+            $versao = "1.0.${{ github.run_number }}"
+          }
+          & $iscc "/DAppVersion=$versao" instalador\ClipaIsso.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipaIsso-Setup
+          path: Output/*.exe
+
+      - name: Publicar na página de Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Output/*.exe

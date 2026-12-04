@@ -1,0 +1,14 @@
+{
+  "obs": {
+    "host": "localhost",
+    "port": 4455,
+    "password": ""
+  },
+  "microfone": null,
+  "frases": ["clipa isso", "clip isso", "clipe isso", "clipar isso"],
+  "similaridade_minima": 0.8,
+  "intervalo_minimo_segundos": 5,
+  "ligar_replay_buffer_automaticamente": true,
+  "bip": true,
+  "modelo_vosk": "modelo"
+}
