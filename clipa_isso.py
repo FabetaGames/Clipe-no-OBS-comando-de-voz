@@ -1,5 +1,5 @@
 """
-Clipa Isso! - comando de voz para o OBS Studio.
+FBT Clipa Isso - comando de voz para o OBS Studio.
 
 Ouve o microfone (offline, com Vosk) e, quando você diz a frase de comando,
 manda o OBS salvar o Replay Buffer via OBS WebSocket.

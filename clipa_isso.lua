@@ -1,5 +1,5 @@
 --[[
-  Clipa Isso! - painel do comando de voz dentro do OBS.
+  FBT Clipa Isso - painel do comando de voz dentro do OBS.
   Adicione em: Ferramentas -> Scripts -> "+" -> clipa_isso.lua
   Ele abre o programa de voz junto com o OBS (sem janela) e fecha quando o OBS fecha.
 ]]
@@ -28,7 +28,7 @@ local function existe(caminho)
 end
 
 local function aviso(msg)
-	obs.script_log(obs.LOG_WARNING, "[Clipa Isso] " .. msg)
+	obs.script_log(obs.LOG_WARNING, "[FBT Clipa Isso] " .. msg)
 end
 
 local function json_texto(s)
@@ -61,7 +61,7 @@ local function iniciar()
 	if iniciado then return end
 	local dir = pasta()
 	if dir:find("[\128-\255]") then
-		aviso("A pasta tem acentos ou caracteres especiais. Mova-a para algo como C:\\ClipaIsso.")
+		aviso("A pasta tem acentos ou caracteres especiais. Mova-a para algo como C:\\FBTClipaIsso.")
 		return
 	end
 	-- Versão do instalador traz o Python em "python\"; a manual usa ".venv\"
@@ -70,7 +70,7 @@ local function iniciar()
 		pythonw = dir .. ".venv\\Scripts\\pythonw.exe"
 	end
 	if not existe(pythonw) then
-		aviso("Python não encontrado. Reinstale o Clipa Isso (ou rode o iniciar.bat).")
+		aviso("Python não encontrado. Reinstale o FBT Clipa Isso (ou rode o iniciar.bat).")
 		return
 	end
 	if not ok_shell then
@@ -81,13 +81,13 @@ local function iniciar()
 	if f then f:write("1") f:close() end
 	shell32.ShellExecuteA(nil, "open", pythonw, '"' .. dir .. 'clipa_isso.py" --obs', dir, 0)
 	iniciado = true
-	obs.script_log(obs.LOG_INFO, "[Clipa Isso] Comando de voz ligado.")
+	obs.script_log(obs.LOG_INFO, "[FBT Clipa Isso] Comando de voz ligado.")
 end
 
 local function parar()
 	os.remove(pasta() .. ".ativo")  -- o programa percebe em ~1 s e fecha
 	if iniciado then
-		obs.script_log(obs.LOG_INFO, "[Clipa Isso] Comando de voz desligado.")
+		obs.script_log(obs.LOG_INFO, "[FBT Clipa Isso] Comando de voz desligado.")
 	end
 	iniciado = false
 end
@@ -108,7 +108,7 @@ end
 -- Funções que o OBS chama
 -- ------------------------------------------------------------------------
 function script_description()
-	return [[<h3>Clipa Isso! 🎙️</h3>
+	return [[<h3>FBT Clipa Isso 🎙️</h3>
 Diga a frase de comando e o OBS salva o <b>Replay Buffer</b>.<br>
 Precisa do Replay Buffer e do servidor WebSocket ligados no OBS.<br>
 Log: <i>clipa_isso.log</i> na pasta do script.]]

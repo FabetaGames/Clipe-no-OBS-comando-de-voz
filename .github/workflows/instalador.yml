@@ -66,12 +66,12 @@ jobs:
           } else {
             $versao = "1.0.${{ github.run_number }}"
           }
-          & $iscc "/DAppVersion=$versao" instalador\ClipaIsso.iss
+          & $iscc "/DAppVersion=$versao" instalador\FBTClipaIsso.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ClipaIsso-Setup
+          name: FBTClipaIsso-Setup
           path: Output/*.exe
 
       - name: Publicar na página de Releases

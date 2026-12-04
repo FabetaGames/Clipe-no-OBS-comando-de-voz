@@ -1,13 +1,16 @@
 """
-Configura o OBS Studio para o Clipa Isso (usado pelo instalador).
+Configura o OBS Studio para o FBT Clipa Isso (usado pelo instalador).
 
-    python configurar_obs.py --instalar   # registra o script, liga WebSocket e Replay Buffer
-    python configurar_obs.py --remover    # tira o script do OBS (desinstalação)
+    python configurar_obs.py --instalar                     # OBS instalado normalmente
+    python configurar_obs.py --instalar --obs-dir C:\\OBS   # OBS portátil (pasta principal dele)
+    python configurar_obs.py --remover                      # tira o script do mesmo OBS configurado
 
-Códigos de saída: 0 = ok, 3 = OBS nunca foi aberto neste usuário, 1 = erro.
+--instalar registra o script, liga o WebSocket e habilita o Replay Buffer.
+Códigos de saída: 0 = ok, 3 = configurações do OBS não encontradas, 1 = erro.
 Antes de alterar qualquer arquivo do OBS, guarda uma cópia com a extensão .clipabak.
 """
 
+import argparse
 import glob
 import json
 import os
@@ -18,7 +21,8 @@ import time
 import traceback
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
-OBS_DIR = os.path.join(os.environ.get("APPDATA", ""), "obs-studio")
+OBS_DIR = ""  # definido em main(): pasta de configurações do OBS
+ARQ_OBS_DIR = os.path.join(PASTA, "obs_dir.txt")  # lembra qual OBS foi configurado
 SCRIPT_LUA = os.path.join(PASTA, "clipa_isso.lua").replace("\\", "/")
 ARQ_LOG = os.path.join(PASTA, "configurar_obs.log")
 
@@ -157,12 +161,40 @@ def ativar_replay_buffer() -> None:
 
 
 # --------------------------------------------------------------------------
+def achar_pasta_obs(obs_dir_arg: str, instalar: bool) -> str:
+    """Pasta de configurações do OBS (a que contém 'basic').
+
+    Portátil: <pasta do OBS>\\config\\obs-studio. Instalado: %APPDATA%\\obs-studio.
+    """
+    base = obs_dir_arg
+    if not base and not instalar and os.path.exists(ARQ_OBS_DIR):
+        with open(ARQ_OBS_DIR, encoding="utf-8") as f:
+            return f.read().strip()
+    if not base:
+        return os.path.join(os.environ.get("APPDATA", ""), "obs-studio")
+    for candidata in (os.path.join(base, "config", "obs-studio"), base):
+        if os.path.isdir(os.path.join(candidata, "basic")):
+            return candidata
+    return os.path.join(base, "config", "obs-studio")
+
+
 def main() -> int:
-    instalar = "--remover" not in sys.argv
+    global OBS_DIR
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--instalar", action="store_true")
+    ap.add_argument("--remover", action="store_true")
+    ap.add_argument("--obs-dir", default="", help="pasta do OBS portátil")
+    args = ap.parse_args()
+    instalar = not args.remover
     try:
+        OBS_DIR = achar_pasta_obs(args.obs_dir, instalar)
+        log(f"Pasta de configurações do OBS: {OBS_DIR}")
         if not os.path.isdir(os.path.join(OBS_DIR, "basic")):
-            log(f"Configurações do OBS não encontradas em {OBS_DIR}.")
+            log("Configurações do OBS não encontradas.")
             return 3
+        if instalar:
+            with open(ARQ_OBS_DIR, "w", encoding="utf-8") as f:
+                f.write(OBS_DIR)
         colecoes = registrar_script(instalar)
         if instalar:
             configurar_websocket()
