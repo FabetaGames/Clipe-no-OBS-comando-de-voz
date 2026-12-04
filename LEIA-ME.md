@@ -19,7 +19,7 @@ Abra o OBS e diga "clipa isso". Você ouve um bip curto quando o clipe é salvo.
 
 ## Se algo não funcionar
 - Veja o arquivo **clipa_isso.log** na pasta do programa (menu Iniciar → FBT Clipa Isso → Pasta do FBT Clipa Isso).
-- Use **Testar comando de voz** no menu Iniciar (com o comando desligado no OBS) para ver o que ele entende da sua voz.
+- Use **Testar comando de voz** no menu Iniciar para ver o que ele entende da sua voz. Pode usar com o OBS aberto: o teste não salva clipes.
 - Frases com gírias ou palavras raras deixam ele no "modo livre", que gasta um pouco mais de CPU. O log avisa quando isso acontece.
 - A duração do clipe é a do Replay Buffer: OBS → Configurações → Saída → Buffer de Replay.
 

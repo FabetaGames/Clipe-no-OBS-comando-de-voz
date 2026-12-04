@@ -304,10 +304,15 @@ def main() -> None:
         salvar_lista_microfones(sd)
         return
 
-    trava = travar_instancia()
-    if trava is None:
-        log("Já existe uma cópia rodando. Saindo.")
-        return
+    if args.teste:
+        # O teste pode rodar junto com a cópia do OBS: só mostra o que entende, não salva clipe.
+        log("MODO TESTE: fale perto do microfone. Aqui só mostro o que entendi; nenhum clipe é salvo.")
+        log("Para fechar, feche esta janela ou aperte Ctrl+C.")
+    else:
+        trava = travar_instancia()
+        if trava is None:
+            log("Já existe uma cópia rodando (provavelmente aberta pelo OBS). Saindo.")
+            return
 
     salvar_lista_microfones(sd)
     cfg = carregar_config()
@@ -319,7 +324,8 @@ def main() -> None:
     modelo = Model(pasta_modelo)
 
     obs = OBS(cfg.get("obs", {}), cfg.get("ligar_replay_buffer_automaticamente", True))
-    obs.conectar(silencioso=args.obs)
+    if not args.teste:
+        obs.conectar(silencioso=args.obs)
     ultimo_clipe = 0.0
 
     while True:  # cada volta = (re)carregar configuração
@@ -349,6 +355,10 @@ def main() -> None:
                         dados = None
 
                     if dados and detector.processar(dados):
+                        if args.teste:
+                            log(">>> COMANDO RECONHECIDO! (no teste o clipe não é salvo)")
+                            bip(tocar_bip)
+                            continue
                         agora = time.time()
                         if agora - ultimo_clipe >= intervalo:
                             ultimo_clipe = agora
@@ -382,3 +392,12 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         log("Encerrado.")
+    except Exception:
+        import traceback
+        traceback.print_exc()
+    # Atalho "Testar comando de voz": espera antes de fechar, para dar tempo de ler.
+    if "--teste" in sys.argv and sys.stdin and sys.stdin.isatty():
+        try:
+            input("\nPressione Enter para fechar...")
+        except (EOFError, KeyboardInterrupt):
+            pass
