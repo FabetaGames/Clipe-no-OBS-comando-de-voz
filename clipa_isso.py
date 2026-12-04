@@ -251,32 +251,47 @@ class Detector:
             if desconhecidas and not teste:
                 log(f"Modo livre (palavras fora do vocabulário: {', '.join(desconhecidas)}). Frases: {', '.join(gramatica)}")
 
-    def bateu(self, texto: str) -> bool:
+    def semelhanca(self, texto: str) -> float:
+        """0 a 1: o quanto o texto ouvido se parece com alguma frase de comando.
+
+        Compara sem espaços e com trechos de tamanhos vizinhos, porque o modelo
+        costuma separar palavras que não conhece ("clipa isso" -> "clip a isso").
+        """
         t = normalizar(texto)
         if not t or t == "unk":
-            return False
+            return 0.0
         palavras = t.split()
+        melhor = 0.0
         for frase in self.frases:
             if frase in t:
-                return True
+                return 1.0
+            alvo = frase.replace(" ", "")
             n = len(frase.split())
-            for i in range(max(1, len(palavras) - n + 1)):
-                trecho = " ".join(palavras[i:i + n])
-                if difflib.SequenceMatcher(None, trecho, frase).ratio() >= self.similaridade:
-                    return True
-        return False
+            for tam in range(max(1, n - 1), n + 2):
+                for i in range(max(1, len(palavras) - tam + 1)):
+                    trecho = "".join(palavras[i:i + tam])
+                    melhor = max(melhor, difflib.SequenceMatcher(None, trecho, alvo).ratio())
+        return melhor
+
+    def bateu(self, texto: str) -> bool:
+        return self.semelhanca(texto) >= self.similaridade
 
     def processar(self, dados: bytes) -> bool:
         """Retorna True se o comando foi dito neste pedaço de áudio."""
-        if self.rec.AcceptWaveform(dados):
+        final = self.rec.AcceptWaveform(dados)
+        if final:
             texto = json.loads(self.rec.Result()).get("text", "")
             if self.teste and texto:
                 log(f"ouvi: {texto}")
         else:
             texto = json.loads(self.rec.PartialResult()).get("partial", "")
-        if self.bateu(texto):
+        nota = self.semelhanca(texto)
+        if nota >= self.similaridade:
             self.rec.Reset()
             return True
+        if final and nota >= 0.72 and not self.teste:
+            # Ajuda a entender por que não disparou, sem gravar tudo o que é falado
+            log(f"Quase: ouvi \"{texto}\" ({nota:.0%} parecido)")
         return False
 
 

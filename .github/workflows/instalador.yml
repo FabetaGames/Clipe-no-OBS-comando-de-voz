@@ -73,7 +73,7 @@ jobs:
                   d = c.Detector(m, 16000, frases, 0.8, teste)
                   assert d.processar(b"\0" * 32000) is False   # 1 s de silêncio não dispara
           d = c.Detector(m, 16000, cfg["frases"], 0.8, False)
-          assert d.bateu("clipa isso") and not d.bateu("vamos jogar")
+          assert d.bateu("clipa isso") and d.bateu("clip a isso") and not d.bateu("vamos jogar") and not d.bateu("isso")
           print("Reconhecimento OK")
           '@
           $teste | Out-File -Encoding utf8 teste_voz.py
