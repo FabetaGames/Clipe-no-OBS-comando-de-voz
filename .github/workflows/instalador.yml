@@ -56,6 +56,31 @@ jobs:
           dist\python\python.exe -m py_compile dist\clipa_isso.py dist\configurar_obs.py
           if ($LASTEXITCODE -ne 0) { throw "Erro de sintaxe" }
 
+      - name: Testar o reconhecimento de voz com o modelo real
+        shell: pwsh
+        working-directory: dist
+        run: |
+          $teste = @'
+          import sys; sys.path.insert(0, ".")
+          import json, clipa_isso as c
+          from vosk import Model, SetLogLevel
+          SetLogLevel(-1)
+          m = Model("modelo")
+          cfg = json.load(open("config.json", encoding="utf-8"))
+          # Modo normal e modo teste, com as frases padrão e com uma frase comum
+          for frases in (cfg["frases"], ["salva isso"]):
+              for teste in (False, True):
+                  d = c.Detector(m, 16000, frases, 0.8, teste)
+                  assert d.processar(b"\0" * 32000) is False   # 1 s de silêncio não dispara
+          d = c.Detector(m, 16000, cfg["frases"], 0.8, False)
+          assert d.bateu("clipa isso") and not d.bateu("vamos jogar")
+          print("Reconhecimento OK")
+          '@
+          $teste | Out-File -Encoding utf8 teste_voz.py
+          python\python.exe teste_voz.py
+          if ($LASTEXITCODE -ne 0) { throw "Teste do reconhecimento falhou" }
+          Remove-Item teste_voz.py
+
       - name: Gerar instalador (Inno Setup)
         shell: pwsh
         run: |

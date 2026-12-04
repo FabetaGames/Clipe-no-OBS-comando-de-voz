@@ -14,6 +14,7 @@ Também pode ser rodado à mão:
 import argparse
 import difflib
 import json
+import logging
 import os
 import queue
 import socket
@@ -32,6 +33,9 @@ ARQ_MICS = os.path.join(PASTA, "microfones.txt")       # lido pelo script do OBS
 ARQ_LOG = os.path.join(PASTA, "clipa_isso.log")
 URL_MODELO = "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip"
 PORTA_TRAVA = 47653                                     # impede duas cópias rodando
+
+# A biblioteca do OBS imprime o erro inteiro quando o OBS está fechado; nós já avisamos com uma linha.
+logging.getLogger("obsws_python").setLevel(logging.CRITICAL)
 
 
 # --------------------------------------------------------------------------
@@ -234,7 +238,11 @@ class Detector:
         # Modo leve: o reconhecedor só tenta ouvir as frases de comando
         # (menos CPU, menos falso positivo). Precisa que o modelo conheça as palavras.
         gramatica = [limpar(f) for f in frases if limpar(f)]
-        desconhecidas = sorted({p for f in gramatica for p in f.split() if modelo.find_word(p) == -1})
+        procurar = getattr(modelo, "vosk_model_find_word", None) or getattr(modelo, "find_word", None)
+        if procurar is None:  # versão do Vosk sem essa função: usa o modo livre, que sempre funciona
+            desconhecidas = ["(não foi possível verificar)"]
+        else:
+            desconhecidas = sorted({p for f in gramatica for p in f.split() if procurar(p) == -1})
         if gramatica and not desconhecidas and not teste:
             self.rec = KaldiRecognizer(modelo, taxa, json.dumps(gramatica + ["[unk]"], ensure_ascii=False))
             log(f"Modo leve ativo. Frases: {', '.join(gramatica)}")
@@ -363,7 +371,7 @@ def main() -> None:
                             log("Configuração alterada, recarregando...")
                             break
         except Exception as e:
-            log(f"Erro com o microfone ({e}). Tentando de novo em 5 s...")
+            log(f"Erro ({type(e).__name__}: {e}). Tentando de novo em 5 s...")
             time.sleep(5)
             if args.obs and not os.path.exists(ARQ_ATIVO):
                 return
